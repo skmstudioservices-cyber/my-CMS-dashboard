@@ -1,12 +1,194 @@
 ---
 import Base from '../layouts/Base.astro';
-import Panel from '../components/Panel.astro';
 ---
-<Base title="Site Management — Nexus CMS" active="sites" crumb={['Mission Control', 'Site Management']}>
-  <h1 class="text-2xl font-bold tracking-tight m-0 mb-1">Site Management</h1>
-  <p class="opacity-60 text-sm m-0 mb-6">Central registry of SKM Studio Network sites.</p>
-  <Panel title="Registered sites" status="disconnected">
-  <div class="state"><strong>Not connected</strong><span>Registry storage not wired yet — no sites are listed to avoid showing fabricated data.</span></div>
-  </Panel>
 
+<Base title="Sites — SKM Control Room" active="sites" crumb={['SKM Control Room', 'Sites']}>
+  <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight m-0 mb-1">Sites</h1>
+      <p class="opacity-60 text-sm m-0">One verified registry for the public portfolio. Internal tools and retired projects stay separate.</p>
+    </div>
+    <a class="btn btn-outline btn-sm" href="https://app.notion.com/p/fd7d717a31784774a8ec1c044858c301" target="_blank" rel="noopener noreferrer">Open source register ↗</a>
+  </div>
+
+  <div id="loadStatus" class="alert mb-5" role="status" aria-live="polite">
+    <span class="text-sm">Loading the saved site registry…</span>
+  </div>
+
+  <section class="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-5" aria-label="Site totals">
+    {[
+      ['Verified public', 'countPublic', '—'],
+      ['Needs review', 'countWarning', '—'],
+      ['Retired', 'countRetired', '—'],
+      ['All records', 'countAll', '—'],
+    ].map(([label, id, value]) => (
+      <article class="card"><div class="card-body p-4">
+        <div class="text-xs opacity-60">{label}</div>
+        <div id={id} class="text-3xl font-bold mt-1 tabular-nums">{value}</div>
+      </div></article>
+    ))}
+  </section>
+
+  <section class="card mb-5">
+    <div class="card-body p-4">
+      <div class="flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
+        <label class="grid gap-1 flex-1">
+          <span class="text-xs font-semibold opacity-60">Find a site</span>
+          <input id="siteSearch" class="input w-full" type="search" placeholder="Search name, hostname or repository…" autocomplete="off" />
+        </label>
+        <div class="flex flex-wrap gap-2" role="group" aria-label="Filter sites">
+          <button class="btn btn-sm btn-primary filterButton" data-filter="all" type="button" aria-pressed="true">All</button>
+          <button class="btn btn-sm btn-outline filterButton" data-filter="public" type="button" aria-pressed="false">Public</button>
+          <button class="btn btn-sm btn-outline filterButton" data-filter="warning" type="button" aria-pressed="false">Review</button>
+          <button class="btn btn-sm btn-outline filterButton" data-filter="retired" type="button" aria-pressed="false">Retired</button>
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-3 mt-4 text-xs opacity-60">
+        <span id="resultCount">No records loaded</span>
+        <span id="syncTime">Registry sync: unknown</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-body p-0">
+      <div class="overflow-x-auto">
+        <table class="table table-sm">
+          <thead><tr>
+            <th>Site</th><th>Hostname</th><th>Family</th><th>Repository</th><th>Status</th><th>Open</th>
+          </tr></thead>
+          <tbody id="siteRows">
+            <tr><td colspan="6" class="text-center opacity-60 py-10">Waiting for the registry…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="state hidden m-4">
+        <strong>No matching sites</strong>
+        <span>Try a shorter search or a different status filter.</span>
+      </div>
+    </div>
+  </section>
+
+  <p class="text-xs opacity-50 mt-4">Source: existing CMS D1 registry, synchronised from Notion 01 — Projects & Sites. This page reports registry status, not live HTTP health, Google indexing or search performance.</p>
+
+  <script>
+    type Site = {
+      id: string; name: string; type: string; framework: string | null;
+      repository: string | null; hostname: string | null; family: string;
+      status: string; isPublicProduction: boolean; lastSyncedAt: string | null;
+    };
+    type Payload = {
+      connected?: boolean; reason?: string; generatedAt?: string;
+      latestRegistrySync?: string | null;
+      counts?: { total: number; verifiedPublic: number; warnings: number; retired: number };
+      sites?: Site[];
+    };
+
+    const rows = document.getElementById('siteRows') as HTMLTableSectionElement;
+    const empty = document.getElementById('emptyState');
+    const statusLine = document.getElementById('loadStatus');
+    const search = document.getElementById('siteSearch') as HTMLInputElement;
+    const resultCount = document.getElementById('resultCount');
+    const syncTime = document.getElementById('syncTime');
+    let sites: Site[] = [];
+    let filter = 'all';
+
+    const safeText = (value: unknown) => String(value ?? '—');
+    const safeDate = (value: string | null) => {
+      if (!value) return 'Not recorded';
+      const date = new Date(value.includes('T') ? value : value.replace(' ', 'T') + 'Z');
+      return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+    };
+    const makeCell = (text: string) => {
+      const td = document.createElement('td');
+      td.textContent = text;
+      return td;
+    };
+    const badge = (text: string, kind: string) => {
+      const span = document.createElement('span');
+      span.className = 'badge ' + kind;
+      span.textContent = text;
+      return span;
+    };
+    function render() {
+      const term = search.value.trim().toLowerCase();
+      const visible = sites.filter((site) => {
+        const matchesText = [site.name, site.hostname, site.repository, site.family]
+          .some(value => safeText(value).toLowerCase().includes(term));
+        const matchesFilter =
+          filter === 'all' ||
+          (filter === 'public' && site.status === 'active' && site.isPublicProduction) ||
+          (filter === 'warning' && site.status === 'warning') ||
+          (filter === 'retired' && site.status === 'retired');
+        return matchesText && matchesFilter;
+      });
+
+      rows.replaceChildren();
+      for (const site of visible) {
+        const tr = document.createElement('tr');
+        const name = makeCell(site.name);
+        name.className = 'font-semibold';
+        tr.append(name, makeCell(site.hostname || 'Unverified'), makeCell(site.family), makeCell(site.repository || 'Unverified'));
+
+        const state = document.createElement('td');
+        if (site.status === 'active' && site.isPublicProduction) state.append(badge('Verified public', 'badge-success'));
+        else if (site.status === 'retired') state.append(badge('Retired', 'badge-ghost'));
+        else state.append(badge('Needs review', 'badge-ghost'));
+        tr.append(state);
+
+        const openCell = document.createElement('td');
+        if (site.hostname && /^[a-z0-9.-]+$/i.test(site.hostname)) {
+          const a = document.createElement('a');
+          a.className = 'btn btn-xs btn-outline';
+          a.href = 'https://' + site.hostname;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.textContent = 'Visit ↗';
+          openCell.append(a);
+        } else openCell.textContent = '—';
+        tr.append(openCell);
+        rows.append(tr);
+      }
+      empty?.classList.toggle('hidden', visible.length !== 0);
+      resultCount!.textContent = visible.length + ' of ' + sites.length + ' records';
+    }
+
+    async function load() {
+      if (statusLine) statusLine.textContent = 'Loading the CMS site registry…';
+      try {
+        const response = await fetch('/api/sites', {headers:{accept:'application/json'},cache:'no-store'});
+        const data = await response.json() as Payload;
+        if (!response.ok || !data.connected || !Array.isArray(data.sites)) {
+          throw new Error(data.reason || 'The registry is unavailable.');
+        }
+        sites = data.sites;
+        document.getElementById('countPublic')!.textContent = safeText(data.counts?.verifiedPublic);
+        document.getElementById('countWarning')!.textContent = safeText(data.counts?.warnings);
+        document.getElementById('countRetired')!.textContent = safeText(data.counts?.retired);
+        document.getElementById('countAll')!.textContent = safeText(data.counts?.total);
+        syncTime!.textContent = 'Last registry sync: ' + safeDate(data.latestRegistrySync || null);
+        statusLine!.textContent = 'Registry connected · ' + safeText(data.counts?.verifiedPublic) + ' verified public production sites · source: Notion 01';
+        render();
+      } catch (error) {
+        statusLine!.textContent = 'Could not load site registry: ' + (error instanceof Error ? error.message : 'Unknown error');
+        rows.replaceChildren();
+        empty?.classList.remove('hidden');
+      }
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('.filterButton').forEach(button => {
+      button.addEventListener('click', () => {
+        filter = button.dataset.filter || 'all';
+        document.querySelectorAll<HTMLButtonElement>('.filterButton').forEach(item => {
+          const selected = item === button;
+          item.setAttribute('aria-pressed', String(selected));
+          item.classList.toggle('btn-primary', selected);
+          item.classList.toggle('btn-outline', !selected);
+        });
+        render();
+      });
+    });
+    search.addEventListener('input', render);
+    load();
+  </script>
 </Base>
