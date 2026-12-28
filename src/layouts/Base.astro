@@ -18,12 +18,13 @@ const { title = 'SKM Control Room', active = 'overview', crumb = ['Mission Contr
   <link rel="manifest" href="/manifest.webmanifest" />
 </head>
 <body class="bg-base-200 text-base-content antialiased overflow-x-hidden">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
     <Sidebar active={active} />
     <div id="navBackdrop" class="fixed inset-0 z-30 bg-black/50 hidden lg:hidden"></div>
     <div class="min-w-0 flex flex-col">
       <Topbar crumb={crumb} />
-      <main class="p-4 sm:p-8 w-full max-w-[1200px] mx-auto min-w-0">
+      <main id="main-content" tabindex="-1" class="p-4 sm:p-8 w-full max-w-[1200px] mx-auto min-w-0">
         <slot />
       </main>
     </div>

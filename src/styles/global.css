@@ -90,3 +90,71 @@
   .state { display:grid; place-items:center; gap:.4rem; text-align:center; padding:2.5rem 1rem; color:var(--color-muted); border:1px dashed var(--color-base-300); border-radius:var(--radius-box); }
   .state strong { color:var(--color-base-content); }
 }
+
+
+/* ACCESSIBILITY PASS — readable defaults and comfortable controls */
+@layer base {
+  html { font-size: 16px; }
+  body { font-size: 1rem; line-height: 1.6; }
+}
+
+@layer components {
+  .btn, .input, .select, .textarea {
+    min-height: 44px;
+  }
+  .btn { font-size: .9375rem; }
+  .btn-sm, .btn-xs {
+    min-height: 44px;
+    padding: .55rem .85rem;
+    font-size: .875rem;
+  }
+  .badge {
+    min-height: 28px;
+    font-size: .875rem;
+    line-height: 1.4;
+  }
+  .input, .select, .textarea {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+}
+
+/* Prevent utility classes from shrinking ordinary UI copy below 14px. */
+[class~="text-xs"],
+[class~="text-[10px]"],
+[class~="text-[11px]"],
+[class~="text-[12px]"],
+[class~="text-[13px]"] {
+  font-size: .875rem !important;
+  line-height: 1.45;
+}
+
+/* Keyboard users can skip directly to the working area. */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: .5rem;
+  z-index: 100;
+  transform: translateY(-160%);
+  border: 2px solid var(--color-primary);
+  border-radius: .5rem;
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+  padding: .75rem 1rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.skip-link:focus { transform: translateY(0); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+@media (prefers-contrast: more) {
+  :focus-visible { outline-width: 3px; outline-offset: 3px; }
+  .card, .btn, .input, .select, .textarea { border-width: 2px; }
+}
