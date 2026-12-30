@@ -448,10 +448,93 @@
     }
   };
 
+  const coreRender=render;
+  function localEditor(parent,title,fields,onSave){
+    const p=panel(parent,title), inputs={};
+    for(const [key,label] of fields){inputs[key]=field(p,label);}
+    button(p,'Save locally',()=>{const values=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()]));onSave(values);});
+  }
+  function siteLinks(parent){
+    localEditor(parent,'Link an item to a site',[['site','Exact site name'],['provider','Provider'],['name','Item name'],['url','Item URL']],v=>{
+      try{const u=new URL(v.url);if(!['https:','http:'].includes(u.protocol)||!v.site)return;
+        state.links.push({...v,url:u.href});event('Linked '+(v.name||u.hostname),v.site);render();
+      }catch{status.textContent='Enter a valid item URL.';}
+    });
+    const p=panel(parent,'Site relationship registry');
+    for(const l of state.links){const row=add(p,'div','','ws-row');add(row,'strong',l.site+' · '+l.provider+' · '+l.name+' ');link(row,'Open item ↗',l.url);
+      button(row,'Edit',()=>{showDialog('Edit local relationship');const input=field(body,'URL',l.url,'url');input.value=l.url;
+        button(body,'Save',()=>{try{const u=new URL(input.value);if(!['https:','http:'].includes(u.protocol))return;l.url=u.href;event('Updated relationship',l.site);dialog.close();render();}catch{}});});}
+  }
+  function savedViews(parent){
+    const p=panel(parent,'Saved workspace views');const title=field(p,'View name');
+    const s=add(p,'select');for(const n of pages){const o=add(s,'option',n);o.value=n;}
+    button(p,'Save view',()=>{if(!title.value.trim())return;state.savedViews.push({title:title.value.trim(),page:s.value});save();render();});
+    for(const v of state.savedViews)button(p,v.title,()=>navigate(v.page));
+  }
+  function reviewApprovals(parent){
+    const p=panel(parent,'Approval inbox');const pending=state.approvals.filter(r=>!r.done);
+    if(!pending.length)add(p,'p','No pending local approvals.','ws-muted');
+    for(const r of pending){const row=add(p,'div','','ws-row');add(row,'strong',r.title);add(row,'p',r.detail||'','ws-muted');
+      for(const decision of ['Approved','Rejected'])button(row,decision,()=>{r.done=true;r.decision=decision;r.reviewedAt=now();event(decision+' · '+r.title,r.scope);render();});}
+  }
+  function taskDependencies(parent){
+    const p=panel(parent,'Task dependencies');
+    const a=add(p,'select'),b=add(p,'select');
+    for(const t of state.tasks){for(const s of [a,b]){const o=add(s,'option',t.title);o.value=t.id||t.title;}}
+    button(p,'Add dependency',()=>{if(!a.value||a.value===b.value)return;state.notes.push({kind:'dependency',task:a.value,requires:b.value});save();render();});
+    for(const n of state.notes.filter(n=>n.kind==='dependency')){
+      const task=state.tasks.find(t=>(t.id||t.title)===n.task),required=state.tasks.find(t=>(t.id||t.title)===n.requires);
+      if(task&&required)add(p,'p',task.title+' → '+required.title+(required.done?' · Ready':' · Waiting'),'ws-row');
+    }
+  }
+  function qualityReport(parent){
+    const p=panel(parent,'Data quality');
+    for(const [kind,data] of Object.entries(state.records)){
+      const missing=data.rows.filter(r=>!Object.keys(r).length || (['gsc','analytics','indexing'].includes(kind)&&!r.site)).length;
+      add(p,'p',kind+' · '+data.rows.length+' records · '+missing+' incomplete','ws-row');
+    }
+  }
+  function fieldMapping(parent){
+    const p=panel(parent,'Field mapping');const kind=add(p,'select');
+    for(const k of Object.keys(state.records)){const o=add(kind,'option',k);o.value=k;}
+    const from=field(p,'Existing field'),to=field(p,'Destination field');
+    button(p,'Apply mapping to local copy',()=>{
+      if(!kind.value||!from.value.trim()||!to.value.trim())return;
+      const data=state.records[kind.value];let mapped=0;
+      data.rows=data.rows.map(r=>{if(!(from.value in r))return r; mapped++;return {...r,[to.value]:r[from.value]};});
+      event('Mapped '+mapped+' fields in '+kind.value);render();
+    });
+  }
+  function healthPanel(parent){
+    const p=panel(parent,'Portfolio coverage');
+    add(p,'p','Coverage reflects available records, not a site health guarantee.','ws-muted');
+    const g=grid(p);
+    for(const [label,kind] of [['Search coverage','gsc'],['Traffic coverage','analytics'],['Deployment coverage','deployments']]){
+      const covered=new Set(rows(kind).map(r=>String(r.site||'').toLowerCase()).filter(Boolean));
+      const c=card(g,label);add(c,'div',covered.size+' sites','ws-number');
+    }
+  }
+  function downloadBrief(parent){
+    const p=panel(parent,'Daily briefing');
+    const open=state.tasks.filter(t=>!t.done),approvals=state.approvals.filter(t=>!t.done);
+    const lines=['Open tasks · '+open.length,'Pending approvals · '+approvals.length,...state.events.slice(0,5).map(e=>fmt(e.date)+' · '+e.title)];
+    lines.forEach(l=>add(p,'p',l,'ws-row'));
+    button(p,'Download briefing',()=>download('skm-briefing.txt',lines.join('\n'),'text/plain'));
+  }
+  render=function(){
+    coreRender();
+    if(page==='Overview'){downloadBrief(content);healthPanel(content);savedViews(content);}
+    if(page==='Sites'){siteLinks(content);}
+    if(page==='Operations'){reviewApprovals(content);taskDependencies(content);}
+    if(page==='Sources'||page==='Settings'){qualityReport(content);fieldMapping(content);}
+    if(page==='Knowledge')savedViews(content);
+  };
+
   $('search').onclick = searchDialog; $('refresh').onclick = refresh;
   document.addEventListener('keydown',e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); searchDialog(); } });
   render(); refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, 300000);
 })();
+
 
 
