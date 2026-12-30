@@ -1,43 +1,49 @@
 ---
 const { active = 'overview' } = Astro.props;
 const groups = [
-  { label: 'Core', items: [
-    { id: 'overview', name: 'Dashboard', icon: '📊', href: '/' },
-    { id: 'sites', name: 'Site Management', icon: '◫', href: '/sites' },
+  { label: 'Command Centre', items: [
+    { id: 'overview', name: 'Dashboard', href: '/' },
+    { id: 'workspace', name: 'Command Workspace', href: '/workspace/' }
   ]},
-  { label: 'Platforms', items: [
-    { id: 'cloudflare', name: 'Cloudflare', icon: '☁', href: '/cloudflare' },
-    { id: 'github', name: 'GitHub', icon: '⌘', href: '/github' },
-    { id: 'notion', name: 'Notion', icon: '▤', href: '/notion' },
-    { id: 'integrations', name: 'Integrations', icon: '🔌', href: '/integrations' },
-    { id: 'supabase', name: 'Supabase', icon: '◇', href: '/supabase' },
+  { label: 'Websites', items: [
+    { id: 'sites', name: 'Site Management', href: '/sites' },
+    { id: 'content', name: 'Content Planner', href: '/content' }
   ]},
-  { label: 'Growth', items: [
-    { id: 'growth', name: 'Growth & Monetization', icon: '▲', href: '/growth' },
-    { id: 'content', name: 'Content Planner', icon: '✎', href: '/content' },
+  { label: 'SEO & Growth', items: [
+    { id: 'growth', name: 'Growth & Monetization', href: '/growth' }
+  ]},
+  { label: 'Infrastructure', items: [
+    { id: 'cloudflare', name: 'Cloudflare', href: '/cloudflare' },
+    { id: 'github', name: 'GitHub', href: '/github' },
+    { id: 'supabase', name: 'Supabase', href: '/supabase' }
+  ]},
+  { label: 'AI & Operations', items: [
+    { id: 'ai', name: 'AI / MCP', href: '/ai' }
   ]},
   { label: 'Workspace', items: [
-    { id: 'ai', name: 'AI / MCP', icon: '✦', href: '/ai' },
-    { id: 'settings', name: 'Settings', icon: '⚙', href: '/settings' },
-    { id: 'phase-0', name: 'Phase 0 (review)', icon: '◷', href: '/phase-0' },
-  ]},
+    { id: 'notion', name: 'Notion', href: '/notion' },
+    { id: 'integrations', name: 'Integrations', href: '/integrations' },
+    { id: 'settings', name: 'Settings', href: '/settings' },
+    { id: 'phase-0', name: 'Phase 0 (review)', href: '/phase-0' }
+  ]}
 ];
 ---
-<!-- BLOCK:SIDEBAR — drawer on mobile, static on desktop -->
 <aside id="sidebar" data-theme="skmside"
-  class="fixed inset-y-0 left-0 z-40 w-[248px] -translate-x-full lg:translate-x-0 lg:static lg:z-auto flex flex-col gap-0.5 p-4 bg-[#0f172a] text-[#e6ebf3] border-r border-[#243146] overflow-y-auto transition-transform duration-200">
-  <div class="px-3 pb-6 text-lg font-extrabold tracking-tight text-white">◈ SKM Control Room</div>
-  {groups.map((g) => (
-    <>
-      <div class="px-3 pt-4 pb-1 text-[11px] uppercase tracking-[0.12em] text-[#94a3b8]">{g.label}</div>
-      {g.items.map((it) => (
-        <a href={it.href} class:list={[
-          "px-3 py-2.5 rounded-lg text-sm flex items-center gap-2.5 transition-colors",
-          it.id === active ? "bg-[#26364f] text-white font-semibold" : "text-[#cbd5e1] hover:bg-[#1b2740] hover:text-white"
-        ]}>
-          <span class="w-4 text-center">{it.icon}</span>{it.name}
-        </a>
-      ))}
-    </>
-  ))}
+  class="fixed inset-y-0 left-0 z-40 w-[248px] -translate-x-full lg:translate-x-0 lg:static lg:z-auto flex flex-col p-4 bg-[#292722] text-[#e7ddcc] border-r border-[#514b40] overflow-y-auto transition-transform duration-200">
+  <div class="px-3 pb-5 text-lg font-extrabold tracking-tight text-[#fff1d9]"><span class="text-[#ff906d]">◈</span> SKM Control Room</div>
+  <nav aria-label="Dashboard navigation" class="space-y-2">
+    {groups.map((group) => (
+      <details open={group.items.some(item => item.id === active)} class="rounded-lg border border-[#514b40]">
+        <summary class="cursor-pointer px-3 py-2.5 text-sm font-bold text-[#fff1d9]">{group.label}</summary>
+        <div class="px-2 pb-2 space-y-1">
+          {group.items.map((item) => (
+            <a href={item.href} aria-current={item.id === active ? 'page' : undefined} class:list={[
+              'block rounded-md px-3 py-2.5 text-sm font-semibold transition-colors',
+              item.id === active ? 'bg-[#503a30] text-[#ffb798]' : 'text-[#e7ddcc] hover:bg-[#39362e] hover:text-white'
+            ]}>{item.name}</a>
+          ))}
+        </div>
+      </details>
+    ))}
+  </nav>
 </aside>

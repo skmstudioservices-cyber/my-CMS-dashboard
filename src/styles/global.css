@@ -5,7 +5,7 @@
   --color-base-100: #ffffff;
   --color-base-200: #f7f8fa;
   --color-base-300: #e7ebf0;
-  --color-base-content: #0f172a;
+  --color-base-content: #29261f;
   --color-primary: #2563eb;
   --color-primary-content: #ffffff;
   --color-secondary: #6366f1;
@@ -15,7 +15,7 @@
   --color-success: #16a34a;
   --color-warning: #d97706;
   --color-error: #dc2626;
-  --color-muted: #64748b;
+  --color-muted: #51483c;
   --radius-box: 0.75rem;
   --radius-field: 0.5rem;
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -157,4 +157,14 @@
 @media (prefers-contrast: more) {
   :focus-visible { outline-width: 3px; outline-offset: 3px; }
   .card, .btn, .input, .select, .textarea { border-width: 2px; }
+}
+
+
+/* Readable typography for the SKM workspace */
+@layer base {
+  body { font-weight: 550; }
+}
+@layer components {
+  .card p, .state, .table td, .alert { font-weight: 550; }
+  .table th, .badge, .btn { font-weight: 700; }
 }
