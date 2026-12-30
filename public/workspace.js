@@ -320,9 +320,138 @@
       sourcesPanel(content);
     }
   }
+  // Additional workspace views use the same records and local preferences.
+  pages.push('Compare','Reports');
+  const baseRender = render;
+  const baseOpenSite = openSite;
+  const baseSearch = searchDialog;
+  const baseSources = sourcesPanel;
+  const originalAllowed = ['indexing','availability','agents','pullRequests','releases','campaigns','audiences','assets','attribution','sops','decisions','templates','notifications'];
+  const extras = Object.fromEntries(originalAllowed.map(k => [k,[]]));
+  function sourceTable(parent,kind,fields) {
+    const p=panel(parent,kind[0].toUpperCase()+kind.slice(1));
+    const data=rows(kind);
+    add(p,'p',state.records[kind] ? 'Received '+fmt(state.records[kind].receivedAt) : 'No records imported.','ws-muted');
+    table(p,data,fields);
+    return p;
+  }
+  function freshness(parent) {
+    const p=panel(parent,'Data freshness');
+    for(const [kind,data] of Object.entries(state.records)){
+      const age=Date.now()-Date.parse(data.sourceUpdatedAt || data.receivedAt);
+      add(p,'p',kind+' · '+data.rows.length+' records · '+(age>86400000?'Older than 24 hours':'Received '+fmt(data.receivedAt)),'ws-row');
+    }
+    if(!Object.keys(state.records).length)add(p,'p','No imported datasets yet.','ws-muted');
+    if(cf)add(p,'p','Cloudflare snapshot · '+fmt(cf.generatedAt),'ws-row');
+  }
+  function compareView(parent) {
+    const p=panel(parent,'Compare sites'); const all=sites();
+    function picker(label){const l=add(p,'label',label+' '), s=add(l,'select'); for(const x of all){const o=add(s,'option',x.name);o.value=x.name;}return s;}
+    const a=picker('First site'),b=picker('Second site');if(all.length>1)b.selectedIndex=1;
+    const result=add(p,'div');
+    function draw(){result.replaceChildren();const selected=[a.value,b.value].map(n=>all.find(s=>s.name===n)).filter(Boolean);
+      table(result,selected,['name','domain','latestDeployment','lifecycle']);
+      for(const s of selected){const section=panel(result,s.name);metricPanel(section,'gsc',s.name);metricPanel(section,'analytics',s.name);button(section,'Open site',()=>openSite(s));}
+    }
+    a.onchange=b.onchange=draw;draw();
+  }
+  function knowledgeExtras(parent){
+    sourceTable(parent,'sops',['title','site','url']);
+    sourceTable(parent,'decisions',['title','site','date']);
+    sourceTable(parent,'templates',['title','site','url']);
+  }
+  const extendedRender = render;
+  render=function(){
+    extendedRender();
+    if(page==='Compare')compareView(content);
+    if(page==='Reports'){
+      freshness(content);
+      for(const [kind,data] of Object.entries(state.records)){
+        const p=panel(content,kind+' report');
+        const fields=[...new Set(data.rows.slice(0,50).flatMap(r=>Object.keys(r)))].slice(0,8);
+        table(p,data.rows.slice(0,500),fields);
+        button(p,'Export full JSON',()=>download(kind+'.json',JSON.stringify({source:kind,rows:data.rows,updatedAt:data.sourceUpdatedAt},null,2)));
+      }
+    }
+    if(page==='Growth'){
+      sourceTable(content,'indexing',['site','page','date','status']);
+      const ranked=rows('gsc').filter(r=>typeof r.position==='number'&&r.query);
+      const p=panel(content,'Keyword positions');table(p,ranked,['site','query','date','position','clicks']);
+      const pages=rows('gsc').filter(r=>r.page);const cp=panel(content,'Page performance');table(cp,pages,['site','page','date','clicks','impressions']);
+    }
+    if(page==='Operations'){
+      sourceTable(content,'agents',['name','site','assignment','status']);
+      sourceTable(content,'pullRequests',['repository','title','status','url']);
+      sourceTable(content,'notifications',['title','site','date']);
+      const p=panel(content,'Automation calendar');table(p,rows('jobs'),['title','site','schedule','nextRun']);
+    }
+    if(page==='Marketing'){
+      sourceTable(content,'campaigns',['title','site','start','status']);
+      sourceTable(content,'audiences',['title','site','segment','channel']);
+      sourceTable(content,'assets',['title','site','type','url']);
+      sourceTable(content,'attribution',['site','campaign','date','conversions','revenue']);
+    }
+    if(page==='Knowledge')knowledgeExtras(content);
+    if(page==='Sources'){
+      const p=panel(content,'Connector directory');
+      add(p,'p','Supported imports use the source names shown below. Provider connections require a compatible feed.','ws-muted');
+      const g=grid(p);
+      for(const name of ['Cloudflare','GitHub','GSC','GA4','Vercel','Sheets','Supabase','Notion']){
+        const c=card(g,name);add(c,'p',name==='Cloudflare'&&cf?'Saved snapshot available':'Import or feed configuration','ws-muted');
+      }
+      freshness(content);
+    }
+  };
+  openSite=function(site,tab='Overview'){
+    baseOpenSite(site,tab);
+    const tabs=body.querySelector('.ws-tabs'), area=body.querySelector('.ws-panel');
+    if(!tabs||!area)return;
+    for(const name of ['Profile','Indexing','Activity']){
+      button(tabs,name,()=>{
+        tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',String(b.textContent===name)));
+        area.replaceChildren();add(area,'h3',name);
+        if(name==='Indexing')table(area,rows('indexing',site.name),['page','date','status']);
+        if(name==='Activity')table(area,state.events.filter(e=>e.scope===site.name).concat(rows('activity',site.name)),['date','title']);
+        if(name==='Profile'){
+          const existing=state.notes.find(n=>n.site===site.name&&n.kind==='profile') || {};
+          const purpose=field(area,'Purpose',existing.purpose||'');purpose.value=existing.purpose||'';
+          const audience=field(area,'Audience',existing.audience||'');audience.value=existing.audience||'';
+          const lifecycle=add(area,'select');for(const v of ['Planning','Building','Live','Maintenance','Archived']){const o=add(lifecycle,'option',v);o.value=v;}
+          lifecycle.value=existing.lifecycle||'Live';
+          button(area,'Save profile locally',()=>{
+            const record={site:site.name,kind:'profile',purpose:purpose.value,audience:audience.value,lifecycle:lifecycle.value};
+            if(existing.site)Object.assign(existing,record);else state.notes.push(record);
+            event('Updated site profile',site.name);
+          });
+        }
+      });
+    }
+  };
+  // Allow additional reporting datasets in the import format.
+  const importBase=importData;
+  importData=function(data,redraw=true){
+    if(originalAllowed.includes(data?.source)){
+      if(!Array.isArray(data.rows)||data.rows.length>10000||data.rows.some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw Error('Expected an array of records.');
+      state.records[data.source]={rows:data.rows,receivedAt:now(),sourceUpdatedAt:data.updatedAt||null};
+      save();if(redraw){event('Imported '+data.source);render();}return;
+    }
+    return importBase(data,redraw);
+  };
+  sourcesPanel=function(parent){
+    baseSources(parent);
+    const p=panel(parent,'Data mapping guide');
+    add(p,'p','Use source, rows and optional updatedAt in each JSON file. Site-specific rows use the exact site name in the site field.','ws-muted');
+    add(p,'p','Additional sources · '+originalAllowed.join(', '));
+    for(const [kind,data] of Object.entries(state.records)){
+      const invalid=data.rows.filter(r=>!r.site && ['gsc','analytics','indexing'].includes(kind)).length;
+      if(invalid)add(p,'p',kind+' · '+invalid+' rows have no site name','ws-row');
+    }
+  };
+
   $('search').onclick = searchDialog; $('refresh').onclick = refresh;
   document.addEventListener('keydown',e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); searchDialog(); } });
   render(); refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, 300000);
 })();
+
 
