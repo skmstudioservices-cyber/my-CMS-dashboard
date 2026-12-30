@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="SKM Workspace" active="workspace" crumb={['Mission Control','Workspace']}>
+  <div id="skm-workspace">
+    <header class="ws-head">
+      <div><p class="ws-kicker">SKM Studio · Mission control</p><h1>Workspace</h1><p class="ws-muted">Sites, growth and work in one place.</p></div>
+      <div class="ws-actions"><button id="ws-search">Search <kbd>Ctrl K</kbd></button><button id="ws-refresh">Refresh data</button></div>
+    </header>
+    <nav id="ws-nav" aria-label="Workspace sections"></nav>
+    <div id="ws-status" class="ws-muted" role="status" aria-live="polite"></div>
+    <div id="ws-content"></div>
+    <dialog id="ws-dialog" aria-label="Workspace detail"><div id="ws-dialog-body"></div></dialog>
+  </div>
+</Base>
+<style is:global>
+  #skm-workspace{--ws-bg:#f3eee4;--ws-card:#fffaef;--ws-ink:#27231d;--ws-muted:#615748;--ws-line:#d4c5ad;--ws-coral:#f5845d;--ws-lime:#d6e4a1;background:var(--ws-bg);color:var(--ws-ink);border-radius:18px;padding:clamp(16px,2.5vw,32px);font-weight:550;line-height:1.55;min-height:75vh}
+  #skm-workspace[data-mode=dark]{--ws-bg:#20211e;--ws-card:#2b2c26;--ws-ink:#f7edda;--ws-muted:#cbbfa9;--ws-line:#514b3d;--ws-coral:#ff9873;--ws-lime:#aabc70;color-scheme:dark}
+  #skm-workspace *{box-sizing:border-box} #skm-workspace h1,#skm-workspace h2,#skm-workspace h3,#skm-workspace p{margin:0}
+  #skm-workspace h1{font-size:clamp(32px,4vw,52px);font-weight:800;letter-spacing:-.06em;line-height:1.12}
+  #skm-workspace h2{font-size:25px;font-weight:750;letter-spacing:-.04em} #skm-workspace h3{font-size:18px;font-weight:750}
+  #skm-workspace .ws-head,#skm-workspace .ws-actions,#skm-workspace .ws-line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  #skm-workspace .ws-kicker{font-size:12px;text-transform:uppercase;letter-spacing:.14em;font-weight:750;color:var(--ws-muted)}
+  #skm-workspace .ws-muted{color:var(--ws-muted);font-weight:550} #skm-workspace .ws-actions{justify-content:flex-start}
+  #skm-workspace button,#skm-workspace input,#skm-workspace select,#skm-workspace textarea{font:inherit;color:var(--ws-ink);border:1px solid var(--ws-line);background:var(--ws-card);border-radius:9px;padding:8px 12px}
+  #skm-workspace button{cursor:pointer;font-weight:700} #skm-workspace button:hover{border-color:var(--ws-coral);box-shadow:0 3px 10px #0002}
+  #skm-workspace button[aria-current=true],#skm-workspace .ws-primary{background:var(--ws-coral);color:#262016;border-color:transparent}
+  #skm-workspace :focus-visible{outline:2px solid var(--ws-coral);outline-offset:3px}
+  #ws-nav{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0 10px} #ws-status{font-size:13px;margin-bottom:16px}
+  #skm-workspace .ws-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px;margin:14px 0}
+  #skm-workspace .ws-card,#skm-workspace .ws-panel{background:var(--ws-card);border:1px solid var(--ws-line);border-radius:14px;padding:18px}
+  #skm-workspace .ws-card{transition:transform .16s,box-shadow .16s,border-color .16s;overflow-wrap:anywhere}
+  #skm-workspace .ws-card:hover{transform:translateY(-2px);border-color:var(--ws-coral);box-shadow:0 7px 18px #30231522}
+  #skm-workspace.ws-no-hover .ws-card:hover{transform:none;box-shadow:none;border-color:var(--ws-line)}
+  #skm-workspace.ws-compact .ws-card,#skm-workspace.ws-compact .ws-panel{padding:10px}
+  #skm-workspace .ws-panel{margin:14px 0} #skm-workspace .ws-number{font-size:34px;font-weight:800;letter-spacing:-.05em}
+  #skm-workspace .ws-pill{display:inline-block;background:var(--ws-lime);color:#263011;border-radius:30px;padding:3px 9px;font-size:12px;font-weight:700}
+  #skm-workspace .ws-row{padding:12px 0;border-bottom:1px solid var(--ws-line)} #skm-workspace .ws-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+  #skm-workspace a{color:inherit;text-decoration:underline;text-underline-offset:3px;font-weight:700}
+  #skm-workspace dialog{background:var(--ws-bg);color:var(--ws-ink);border:1px solid var(--ws-line);border-radius:16px;padding:22px;width:min(850px,95vw);max-height:90vh;overflow:auto}
+  #skm-workspace dialog::backdrop{background:#211b1599} #skm-workspace textarea{width:100%;min-height:90px}
+  #skm-workspace .ws-bars{display:flex;align-items:end;gap:4px;height:130px;border-bottom:1px solid var(--ws-line);margin:12px 0}
+  #skm-workspace .ws-bars span{flex:1;background:var(--ws-coral);border-radius:4px 4px 0 0;min-width:3px}
+  #skm-workspace .ws-table{overflow:auto} #skm-workspace table{width:100%;border-collapse:collapse}
+  #skm-workspace td,#skm-workspace th{text-align:left;border-bottom:1px solid var(--ws-line);padding:9px}
+  @media(prefers-reduced-motion:reduce){#skm-workspace .ws-card{transition:none}}
+</style>
+<script is:inline src="/workspace.js" defer></script>
