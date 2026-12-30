@@ -158,3 +158,13 @@
   :focus-visible { outline-width: 3px; outline-offset: 3px; }
   .card, .btn, .input, .select, .textarea { border-width: 2px; }
 }
+
+
+/* Readable typography for the SKM workspace */
+@layer base {
+  body { font-weight: 550; }
+}
+@layer components {
+  .card p, .state, .table td, .alert { font-weight: 550; }
+  .table th, .badge, .btn { font-weight: 700; }
+}
