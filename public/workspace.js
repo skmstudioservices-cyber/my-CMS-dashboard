@@ -74,6 +74,7 @@
     } catch (e) { status.textContent = 'Cloudflare snapshot unavailable · ' + e.message; }
     finally { timerBusy = false; render(); }
     for (const feed of state.feeds.filter(f => f.enabled && (!f.checkedAt || Date.now() - Date.parse(f.checkedAt) >= Math.max(5,Number(f.minutes) || 60) * 60000))) await refreshFeed(feed);
+    render();
   }
   async function refreshFeed(feed) {
     feed.checkedAt = now();
