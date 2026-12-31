@@ -137,6 +137,11 @@ import Base from '../layouts/Base.astro';
         tr.append(state);
 
         const openCell = document.createElement('td');
+        const dashLink = document.createElement('a');
+        dashLink.className = 'btn btn-xs btn-ghost';
+        dashLink.href = '/site?id=' + encodeURIComponent(site.id);
+        dashLink.textContent = 'Dashboard';
+        openCell.append(dashLink);
         if (site.hostname && /^[a-z0-9.-]+$/i.test(site.hostname)) {
           const a = document.createElement('a');
           a.className = 'btn btn-xs btn-outline';

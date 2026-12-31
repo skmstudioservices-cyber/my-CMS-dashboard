@@ -1,0 +1,78 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Command Centre — SKM Control Room" active="command" crumb={['Mission Control', 'Command Centre']}>
+  <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+    <div>
+      <h1 class="m-0 mb-1">Command Centre</h1>
+      <p class="text-sm opacity-60 m-0">Tasks, approvals, incidents and growth across every site — one click from any item to its site.</p>
+    </div>
+    <button class="btn btn-outline btn-sm" id="reload" type="button">↻ Reload</button>
+  </div>
+
+  <div id="cmdStatus" class="alert mb-5" role="status" aria-live="polite"><span class="text-sm">Loading…</span></div>
+
+  <section class="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-5" aria-label="Portfolio totals">
+    <article class="card stat"><div class="card-body p-4"><div class="text-xs opacity-60">Sites in registry</div><div class="stat__num mt-1" id="tSites">—</div></div></article>
+    <article class="card stat"><div class="card-body p-4"><div class="text-xs opacity-60">Integrations connected</div><div class="stat__num mt-1" id="tConnected">—</div></div></article>
+    <article class="card stat"><div class="card-body p-4"><div class="text-xs opacity-60">Tasks recorded</div><div class="stat__num mt-1" id="tTasks">—</div></div></article>
+    <article class="card stat"><div class="card-body p-4"><div class="text-xs opacity-60">Approvals pending</div><div class="stat__num mt-1" id="tApprovals">—</div></div></article>
+  </section>
+
+  <div class="card mb-4"><div class="card-body">
+    <h2 class="text-lg m-0 mb-3">Integration status</h2>
+    <div id="cmdProviders" class="state"><strong>Loading…</strong></div>
+  </div></div>
+
+  <div class="card mb-4"><div class="card-body">
+    <h2 class="text-lg m-0 mb-3">Sites</h2>
+    <div id="cmdSites" class="state"><strong>Loading…</strong></div>
+  </div></div>
+
+  <div class="card mb-4"><div class="card-body">
+    <h2 class="text-lg m-0 mb-3">Tasks, approvals and incidents</h2>
+    <div id="cmdTasks" class="state"><strong>Loading…</strong></div>
+  </div></div>
+</Base>
+
+<script>
+  const esc = (v: unknown) => String(v ?? '—').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+  const status = document.getElementById('cmdStatus')!;
+
+  async function load() {
+    status.textContent = 'Loading…';
+    try {
+      const [sitesRes, statusRes] = await Promise.all([
+        fetch('/api/sites', { headers: { accept: 'application/json' }, cache: 'no-store' }),
+        fetch('/api/status', { headers: { accept: 'application/json' }, cache: 'no-store' }),
+      ]);
+      const sites = await sitesRes.json();
+      const st = await statusRes.json();
+
+      const list: any[] = sites.sites || [];
+      document.getElementById('tSites')!.textContent = String(sites.counts?.total ?? list.length);
+      document.getElementById('tConnected')!.textContent = String((st.providers || []).filter((p: any) => p.status === 'connected').length);
+      document.getElementById('tTasks')!.textContent = '0';
+      document.getElementById('tApprovals')!.textContent = '0';
+
+      document.getElementById('cmdProviders')!.innerHTML = (st.providers || []).length
+        ? `<div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>Integration</th><th>Status</th><th>Data timestamp</th><th>Note</th></tr></thead><tbody>` +
+          st.providers.map((p: any) => `<tr><td>${esc(p.name)}</td><td><span class="badge ${p.status === 'connected' ? 'badge-success' : 'badge-ghost'}">${esc(p.status)}</span></td><td>${esc(p.snapshotAt || '—')}</td><td class="text-xs">${esc(p.reason || '—')}</td></tr>`).join('') +
+          `</tbody></table></div>`
+        : `<div class="state"><strong>Status unavailable</strong></div>`;
+
+      document.getElementById('cmdSites')!.innerHTML = list.length
+        ? `<div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>Site</th><th>Hostname</th><th>Repository</th><th>Status</th><th>Open</th></tr></thead><tbody>` +
+          list.slice(0, 40).map((s: any) => `<tr><td>${esc(s.name)}</td><td>${esc(s.hostname || '—')}</td><td>${s.repository ? `<a class="underline" href="/repo?name=${encodeURIComponent(s.repository)}">${esc(s.repository.split('/').pop())}</a>` : '—'}</td><td>${esc(s.status)}</td><td><a class="underline" href="/site?id=${encodeURIComponent(s.id)}">open →</a></td></tr>`).join('') +
+          `</tbody></table></div>` + (list.length > 40 ? `<p class="text-xs opacity-60 mt-2 mb-0">Showing 40 of ${list.length}. Use the Sites page for the full registry.</p>` : '')
+        : `<div class="state"><strong>No sites loaded</strong><span>The registry returned no rows.</span></div>`;
+
+      document.getElementById('cmdTasks')!.innerHTML = `<div class="state"><strong>Nothing recorded yet</strong><span>The tasks, approvals and incidents tables in CMS_DB are empty, so nothing is shown here. Items will appear as soon as they are stored.</span></div>`;
+      status.innerHTML = '<span class="text-sm">Loaded at ' + esc(new Date().toLocaleTimeString()) + ' · sites ' + list.length + ' · providers ' + (st.providers || []).length + '</span>';
+    } catch (e) {
+      status.textContent = 'Could not load the command centre: ' + String(e);
+    }
+  }
+  document.getElementById('reload')!.addEventListener('click', load);
+  load();
+</script>

@@ -1,0 +1,158 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Site dashboard — SKM Control Room" active="sites" crumb={['Sites', 'Site dashboard']}>
+  <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
+    <div>
+      <p class="text-xs opacity-60 m-0 mb-1"><a href="/sites" class="underline">Sites</a> / <span id="crumbName">…</span></p>
+      <h1 class="m-0 mb-1" id="siteName">Site dashboard</h1>
+      <p class="text-sm opacity-60 m-0" id="siteSub">Loading the registry record…</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a class="btn btn-outline btn-sm" id="liveLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Open live site ↗</a>
+      <a class="btn btn-outline btn-sm" id="repoLink" href="#" hidden>Repository dashboard</a>
+    </div>
+  </div>
+
+  <div id="siteStatus" class="alert mb-5" role="status" aria-live="polite"><span class="text-sm">Loading site data…</span></div>
+
+  <div class="flex gap-2 overflow-x-auto pb-2 mb-5" role="tablist" aria-label="Site sections">
+    {[
+      ['overview', 'Overview'], ['seo', 'SEO & Search'], ['analytics', 'Analytics'], ['deployments', 'Deployments'],
+      ['repo', 'Linked repository'], ['growth', 'Growth plan'], ['audience', 'Audience'], ['marketing', 'Marketing materials'],
+      ['notion', 'Notion vault'], ['tasks', 'Tasks & Approvals'], ['integrations', 'Integrations'], ['activity', 'Activity history']
+    ].map(([id, label], i) => (
+      <button class="btn btn-sm dashboard-tab site-tab" role="tab" aria-selected={i === 0 ? 'true' : 'false'} data-site-tab={id} type="button">{label}</button>
+    ))}
+  </div>
+
+  <div id="sitePanel" class="card"><div class="card-body"><div class="state"><strong>Loading…</strong><span>Reading the registry and the saved snapshots.</span></div></div></div>
+</Base>
+
+<script>
+  type Site = Record<string, any>;
+  const id = new URLSearchParams(location.search).get('id') || '';
+  const panel = document.getElementById('sitePanel')!;
+  const statusEl = document.getElementById('siteStatus')!;
+  let data: any = null;
+  let status: any = null;
+  let active = 'overview';
+
+  const esc = (v: unknown) => String(v ?? '—').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+  const dash = '<span class="opacity-50">—</span>';
+  const when = (v: unknown) => { if (!v) return 'not recorded'; const d = new Date(String(v)); return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString(); };
+  const notConnected = (title: string, need: string) => `<div class="state"><strong>${esc(title)}</strong><span>${esc(need)}</span></div>`;
+  const table = (cols: string[], rows: string[][]) =>
+    `<div class="overflow-x-auto"><table class="table table-sm"><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+
+  function render() {
+    if (!data) return;
+    const s: Site = data.site;
+    const cf = data.cloudflare || {};
+    const gh = data.github || {};
+    const proj = cf.project;
+
+    if (active === 'overview') {
+      panel.innerHTML = `<div class="card-body">
+        ${table(['Field', 'Value'], [
+          ['Hostname', esc(s.subdomain)],
+          ['Repository', s.repo ? `<a class="underline" href="/repo?name=${encodeURIComponent(s.repo)}">${esc(s.repo)}</a>` : dash],
+          ['Status', `<span class="badge ${s.status === 'active' ? 'badge-success' : 'badge-ghost'}">${esc(s.status)}</span>`],
+          ['Type / framework', `${esc(s.type)} · ${esc(s.framework)}`],
+          ['D1 bindings', esc(s.d1_bindings)],
+          ['KV bindings', esc(s.kv_bindings)],
+          ['Last checked (registry)', esc(s.last_checked)],
+          ['Cloudflare project matched', proj ? esc(proj.name) : 'no project matched by hostname'],
+        ])}
+      </div>`;
+    }
+    if (active === 'seo') {
+      panel.innerHTML = `<div class="card-body">${notConnected('Search Console data is not connected', 'Add the GSC service account as a Pages secret and run the refresh. Clicks, impressions, CTR and position will appear here with the report date range.')}</div>`;
+    }
+    if (active === 'analytics' || active === 'audience') {
+      panel.innerHTML = `<div class="card-body">${notConnected('Analytics is not connected', 'GA4 is not connected to this runtime. Users, sessions, events, conversions and revenue will appear here when the GA4 credential is configured.')}</div>`;
+    }
+    if (active === 'deployments') {
+      if (!proj) { panel.innerHTML = `<div class="card-body">${notConnected('No Cloudflare project matched', 'No Pages project hostname matches ' + (s.subdomain || 'this site') + ' in the snapshot. Nothing is inferred from a similar name.')}</div>`; }
+      else {
+        const deps: any[] = proj.deployments || [];
+        panel.innerHTML = `<div class="card-body">
+          <p class="text-xs opacity-60 m-0 mb-3">Project <strong>${esc(proj.name)}</strong> · production branch ${esc(proj.productionBranch)} · snapshot ${esc(when(cf.generatedAt))}</p>
+          ${deps.length ? table(['Created', 'Environment', 'Stage', 'Commit', 'URL'], deps.map((d) => [esc(when(d.createdOn)), esc(d.environment), esc(d.status || d.stage), esc((d.commitHash || '').slice(0, 7)), d.url ? `<a class="underline" href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">open ↗</a>` : dash])) : notConnected('No deployments in the snapshot', 'The Cloudflare snapshot holds this project but no deployment rows.')}
+        </div>`;
+      }
+    }
+    if (active === 'repo') {
+      panel.innerHTML = `<div class="card-body">
+        ${table(['Field', 'Value'], [
+          ['Registered repository', s.repo ? `<a class="underline" href="/repo?name=${encodeURIComponent(s.repo)}">${esc(s.repo)}</a>` : dash],
+          ['GitHub snapshot', gh.generatedAt ? esc(when(gh.generatedAt)) : 'no GitHub snapshot saved'],
+          ['Repository record', gh.repo ? esc(gh.repo.fullName) : 'not in the GitHub snapshot'],
+          ['Default branch', gh.repo ? esc(gh.repo.defaultBranch) : dash],
+          ['Last push', gh.repo ? esc(when(gh.repo.pushedAt)) : dash],
+        ])}
+      </div>`;
+    }
+    if (active === 'growth' || active === 'marketing' || active === 'notion') {
+      panel.innerHTML = `<div class="card-body">${notConnected('Notion is not connected to this runtime', 'Notion pages, databases, growth plans and the vault are not synced yet. Add the Notion token as a Pages secret to show them here.')}</div>`;
+    }
+    if (active === 'tasks') {
+      panel.innerHTML = `<div class="card-body">${notConnected('No tasks or approvals recorded', 'The cms_todos and cms_calendar tables are empty. Tasks and approvals will appear here once they are stored.')}</div>`;
+    }
+    if (active === 'integrations') {
+      const rows = (status?.providers || []).map((p: any) => [
+        esc(p.name), `<span class="badge ${p.status === 'connected' ? 'badge-success' : 'badge-ghost'}">${esc(p.status)}</span>`,
+        esc(p.snapshotAt ? when(p.snapshotAt) : '—'), esc(p.reason || '—')
+      ]);
+      panel.innerHTML = `<div class="card-body">${rows.length ? table(['Integration', 'Status', 'Data timestamp', 'Note'], rows) : notConnected('Status unavailable', 'The /api/status endpoint returned nothing.')}</div>`;
+    }
+    if (active === 'activity') {
+      panel.innerHTML = `<div class="card-body">${table(['Source', 'Timestamp', 'Meaning'], [
+        ['Registry last_checked', esc(s.last_checked), 'When the site row was last verified'],
+        ['Cloudflare snapshot', esc(cf.generatedAt ? when(cf.generatedAt) : '—'), 'When the Cloudflare data was collected'],
+        ['GitHub snapshot', esc(gh.generatedAt ? when(gh.generatedAt) : '—'), 'When the GitHub data was collected'],
+        ['This page', esc(when(data.generatedAt)), 'When the browser read this data'],
+      ])}</div>`;
+    }
+  }
+
+  async function load() {
+    if (!id) { statusEl.textContent = 'No site id given. Open a site from the Sites page.'; return; }
+    try {
+      const [sres, st] = await Promise.all([
+        fetch('/api/site?id=' + encodeURIComponent(id), { headers: { accept: 'application/json' }, cache: 'no-store' }),
+        fetch('/api/status', { headers: { accept: 'application/json' }, cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+      ]);
+      status = st;
+      const body = await sres.json();
+      if (!sres.ok || body.error) { statusEl.textContent = 'Could not load this site: ' + (body.error || sres.status); panel.innerHTML = ''; return; }
+      data = body;
+      const s = body.site;
+      document.getElementById('siteName')!.textContent = s.name || s.id;
+      document.getElementById('crumbName')!.textContent = s.name || s.id;
+      document.getElementById('siteSub')!.textContent = (s.subdomain || 'no hostname') + ' · ' + (s.status || 'unknown status');
+      const live = document.getElementById('liveLink') as HTMLAnchorElement;
+      if (s.subdomain) { live.href = 'https://' + s.subdomain; live.hidden = false; }
+      const repo = document.getElementById('repoLink') as HTMLAnchorElement;
+      if (s.repo) { repo.href = '/repo?name=' + encodeURIComponent(s.repo); repo.hidden = false; }
+      statusEl.innerHTML = '<span class="text-sm">Registry row loaded. Cloudflare ' + (body.cloudflare.project ? 'matched by hostname' : 'not matched') + ' · snapshots ' + (body.cloudflare.generatedAt ? 'present' : 'missing') + '.</span>';
+      render();
+    } catch (e) {
+      statusEl.textContent = 'Could not load this site: ' + String(e);
+    }
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('.site-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      active = btn.dataset.siteTab || 'overview';
+      document.querySelectorAll<HTMLButtonElement>('.site-tab').forEach((b) => {
+        const sel = b === btn;
+        b.setAttribute('aria-selected', String(sel));
+        b.classList.toggle('btn-outline', !sel);
+      });
+      render();
+    });
+  });
+
+  load();
+</script>

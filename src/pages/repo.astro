@@ -1,0 +1,74 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Repository dashboard — SKM Control Room" active="github" crumb={['GitHub', 'Repository dashboard']}>
+  <p class="text-xs opacity-60 m-0 mb-1"><a href="/github" class="underline">GitHub</a> / <span id="crumbName">…</span></p>
+  <h1 class="m-0 mb-1" id="repoName">Repository dashboard</h1>
+  <p class="text-sm opacity-60 m-0 mb-5" id="repoSub">Loading the repository record…</p>
+
+  <div id="repoStatus" class="alert mb-5" role="status" aria-live="polite"><span class="text-sm">Loading…</span></div>
+  <div id="repoPanel"><div class="card"><div class="card-body"><div class="state"><strong>Loading…</strong></div></div></div></div>
+</Base>
+
+<script>
+  const name = new URLSearchParams(location.search).get('name') || '';
+  const statusEl = document.getElementById('repoStatus')!;
+  const panel = document.getElementById('repoPanel')!;
+  const esc = (v: unknown) => String(v ?? '—').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+  const when = (v: unknown) => { if (!v) return 'not recorded'; const d = new Date(String(v)); return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString(); };
+  const table = (cols: string[], rows: string[][]) =>
+    `<div class="overflow-x-auto"><table class="table table-sm"><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+
+  (async () => {
+    if (!name) { statusEl.textContent = 'No repository name given. Open a repository from the GitHub page.'; return; }
+    document.getElementById('repoName')!.textContent = name;
+    document.getElementById('crumbName')!.textContent = name;
+    try {
+      const res = await fetch('/api/repo?name=' + encodeURIComponent(name), { headers: { accept: 'application/json' }, cache: 'no-store' });
+      const d = await res.json();
+      if (!res.ok || d.error) { statusEl.textContent = 'Could not load this repository: ' + (d.error || res.status); return; }
+      const gh = d.github || {};
+      const cf = d.cloudflare || {};
+      document.getElementById('repoSub')!.textContent = (d.sites?.length || 0) + ' linked site(s) · GitHub snapshot ' + (gh.generatedAt ? when(gh.generatedAt) : 'not saved');
+      statusEl.innerHTML = '<span class="text-sm">Loaded from the CMS registry and saved snapshots. Links are exact repo-string matches, not name guesses.</span>';
+
+      let html = '';
+      html += `<div class="card mb-4"><div class="card-body"><h2 class="text-lg m-0 mb-3">Repository record</h2>`;
+      if (gh.repo) {
+        html += table(['Field', 'Value'], [
+          ['Full name', esc(gh.repo.fullName)],
+          ['Default branch', esc(gh.repo.defaultBranch)],
+          ['Last push', esc(when(gh.repo.pushedAt))],
+          ['Open issues', esc(gh.repo.openIssues)],
+          ['Open pull requests', esc(gh.repo.openPRs)],
+          ['Description', esc(gh.repo.description || '—')],
+        ]);
+      } else {
+        html += `<div class="state"><strong>No GitHub snapshot record</strong><span>The gh:snapshot key is missing or this repository is not in it. Run the GitHub refresh.</span></div>`;
+      }
+      html += `<p class="mt-3 mb-0"><a class="btn btn-outline btn-sm" href="https://github.com/${esc(name)}" target="_blank" rel="noopener noreferrer">Open on GitHub ↗</a></p></div></div>`;
+
+      html += `<div class="card mb-4"><div class="card-body"><h2 class="text-lg m-0 mb-3">Linked sites</h2>`;
+      html += (d.sites?.length)
+        ? table(['Site', 'Hostname', 'Status', 'Open'], d.sites.map((s: any) => [esc(s.name), esc(s.subdomain), esc(s.status), `<a class="underline" href="/site?id=${encodeURIComponent(s.id)}">site dashboard →</a>`]))
+        : `<div class="state"><strong>No site is registered against this repository</strong><span>Sites link to a repo only through the exact repo string in cms_sites.</span></div>`;
+      html += `</div></div>`;
+
+      html += `<div class="card mb-4"><div class="card-body"><h2 class="text-lg m-0 mb-3">Workflow runs</h2>`;
+      html += (gh.runs?.length)
+        ? table(['Workflow', 'Status', 'Conclusion', 'When', 'Run'], gh.runs.map((r: any) => [esc(r.name), esc(r.status), esc(r.conclusion), esc(when(r.createdAt)), r.url ? `<a class="underline" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">open ↗</a>` : '—']))
+        : `<div class="state"><strong>No workflow runs in the snapshot</strong><span>Runs appear once the GitHub refresh saves them.</span></div>`;
+      html += `</div></div>`;
+
+      html += `<div class="card"><div class="card-body"><h2 class="text-lg m-0 mb-3">Cloudflare projects</h2>`;
+      html += (cf.projects?.length)
+        ? table(['Project', 'Production branch', 'Latest deployment'], cf.projects.map((p: any) => [esc(p.name), esc(p.productionBranch), esc(p.latestDeployment ? when(p.latestDeployment.createdOn) : '—')]))
+        : `<div class="state"><strong>No Cloudflare project matched</strong><span>A project links only through a site hostname that is registered against this repository.</span></div>`;
+      html += `</div></div>`;
+
+      panel.innerHTML = html;
+    } catch (e) {
+      statusEl.textContent = 'Could not load this repository: ' + String(e);
+    }
+  })();
+</script>
