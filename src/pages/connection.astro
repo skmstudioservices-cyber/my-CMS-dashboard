@@ -1,0 +1,73 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Connection — SKM Control Room" active="integrations" crumb={['Connections', 'Detail']}>
+  <p class="text-xs opacity-60 m-0 mb-1"><a href="/connections" class="underline">Connections</a> / <span id="crumbName">…</span></p>
+  <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+    <div>
+      <h1 class="m-0 mb-1" id="connName">Connection</h1>
+      <p class="text-sm opacity-60 m-0" id="connSub">Loading…</p>
+    </div>
+    <span class="badge" id="connBadge">…</span>
+  </div>
+
+  <div id="connBody"><div class="card"><div class="card-body"><div class="state"><strong>Loading…</strong></div></div></div></div>
+</Base>
+
+<script>
+  const id = new URLSearchParams(location.search).get('id') || '';
+  const esc = (v: unknown) => String(v ?? '—').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+  const when = (v: unknown) => { if (!v) return '—'; const d = new Date(String(v)); return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString(); };
+  const table = (cols: string[], rows: string[][]) =>
+    `<div class="overflow-x-auto"><table class="table table-sm"><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const body = document.getElementById('connBody')!;
+
+  (async () => {
+    if (!id) { body.innerHTML = '<div class="state"><strong>No integration id given</strong></div>'; return; }
+    try {
+      const r = await fetch('/api/status', { headers: { accept: 'application/json' }, cache: 'no-store' });
+      const d = await r.json();
+      const p = (d.providers || []).find((x: any) => x.id === id);
+      if (!p) { body.innerHTML = '<div class="state"><strong>Unknown integration</strong><span>No provider matches "' + esc(id) + '".</span></div>'; return; }
+
+      document.getElementById('connName')!.textContent = p.name;
+      document.getElementById('crumbName')!.textContent = p.name;
+      document.getElementById('connSub')!.textContent = p.summary || p.gives;
+      const badge = document.getElementById('connBadge')!;
+      badge.textContent = p.status;
+      badge.className = 'badge ' + (p.status === 'connected' ? 'badge-success' : 'badge-ghost');
+
+      let html = `<div class="card mb-4"><div class="card-body"><h2 class="text-lg m-0 mb-3">Connection details</h2>`;
+      html += table(['Field', 'Value'], [
+        ['Status', esc(p.status)],
+        ['Data path', esc(p.path)],
+        ['Snapshot taken', esc(p.snapshotAt ? when(p.snapshotAt) : '—')],
+        ['Snapshot size', p.bytes ? esc(p.bytes) + ' bytes' : '—'],
+        ['Secret expected', esc(p.secret) + (p.secretPresent ? ' · present' : ' · not set')],
+        ['What it gives', esc(p.gives)],
+        ['Note', esc(p.reason || '—')],
+      ]);
+      html += `</div></div>`;
+
+      const counts = p.counts || {};
+      const keys = Object.keys(counts);
+      if (keys.length) {
+        html += `<div class="card mb-4"><div class="card-body"><h2 class="text-lg m-0 mb-3">Records in the snapshot</h2>`;
+        html += table(['Type', 'Count'], keys.map((k) => [esc(k), esc(counts[k])]));
+        html += `</div></div>`;
+      }
+
+      const sample = p.sample || [];
+      if (sample.length) {
+        html += `<div class="card mb-4"><div class="card-body"><h2 class="text-lg m-0 mb-3">Sample</h2>`;
+        html += table(['Item', 'Detail'], sample.map((s: any) => [esc(s.title), esc(s.meta)]));
+        html += `</div></div>`;
+      }
+
+      html += `<p class="text-sm"><a class="btn btn-outline btn-sm" href="/connections">← All connections</a> <a class="btn btn-ghost btn-sm" href="/command">Command Centre</a></p>`;
+      body.innerHTML = html;
+    } catch (e) {
+      body.innerHTML = '<div class="state"><strong>Could not load this connection</strong><span>' + esc(String(e)) + '</span></div>';
+    }
+  })();
+</script>

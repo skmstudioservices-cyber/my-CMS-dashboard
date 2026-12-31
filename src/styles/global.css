@@ -147,3 +147,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* connection cards */
+.conn-card { display:block; text-decoration:none; color:inherit; transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
+.conn-card:hover { border-color: var(--color-accent); transform: translateY(-2px); box-shadow: 0 10px 24px -18px rgba(10,21,17,.5); }
