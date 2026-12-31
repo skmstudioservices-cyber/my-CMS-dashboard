@@ -5,10 +5,10 @@
    Edit colours and type here; every page follows.
    ============================================================ */
 @theme {
-  --color-base-100: #fffdf8;      /* panel */
-  --color-base-200: #f7f4ea;      /* page */
-  --color-base-300: #e3dcc8;      /* line */
-  --color-base-content: #0a1511;  /* ink */
+  --color-base-100: #ffffff;      /* surface — Google Material 3 surface */
+  --color-base-200: #f8f9fa;      /* surface container low */
+  --color-base-300: #dadce0;      /* outline variant */
+  --color-base-content: #1f1f1f;  /* on-surface */
   --color-primary: #d9b45c;       /* gold fill */
   --color-primary-content: #0a1511;
   --color-secondary: #1d362b;
@@ -18,7 +18,7 @@
   --color-success: #166140;
   --color-warning: #8a5a00;
   --color-error: #a3241c;
-  --color-muted: #5b6b62;
+  --color-muted: #5f6368;       /* on-surface variant */
   --radius-box: 14px;
   --radius-field: 8px;
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
@@ -35,8 +35,12 @@
     color: var(--color-base-content);
   }
   h1, h2, h3, .font-display { font-family: var(--font-display); font-weight: 500; letter-spacing: -.01em; }
-  h1 { font-size: clamp(1.7rem, 3.2vw, 2.2rem); line-height: 1.1; }
-  h2 { line-height: 1.2; }
+  /* Google Material 3 type scale: Headline Large 32, Headline Small 24, Title Large 22, Title Medium 16 */
+  h1 { font-size: clamp(1.75rem, 3vw, 2rem); line-height: 1.25; letter-spacing: 0; }
+  h2 { font-size: 1.5rem; line-height: 1.3; }
+  h3 { font-size: 1.25rem; line-height: 1.3; }
+  h4 { font-size: 1rem; line-height: 1.4; }
+  small { font-size: .875rem; }
   :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 6px; }
   ::selection { background: var(--color-primary); color: var(--color-base-content); }
 }
@@ -95,7 +99,7 @@
   .card { background: var(--color-base-100); border: 1px solid var(--color-base-300); border-radius: var(--radius-box); }
   .card-body { padding: 1.25rem; }
   .stat { box-shadow: 0 1px 2px rgba(10, 21, 17, .04), 0 14px 30px -22px rgba(10, 21, 17, .35); }
-  .stat .stat__num { font-family: var(--font-display); font-size: 2.2rem; line-height: 1; letter-spacing: -.02em; }
+  .stat .stat__num { font-family: var(--font-display); font-size: 2.25rem; line-height: 1.1; letter-spacing: -.01em; }
 
   /* ---------- badges ---------- */
   .badge { display: inline-flex; align-items: center; gap: .25rem; border-radius: 999px; padding: .15rem .65rem; font-size: .78rem; font-weight: 600; background: var(--color-base-200); min-height: 28px; border: 1px solid transparent; }
@@ -151,3 +155,7 @@
 /* connection cards */
 .conn-card { display:block; text-decoration:none; color:inherit; transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
 .conn-card:hover { border-color: var(--color-accent); transform: translateY(-2px); box-shadow: 0 10px 24px -18px rgba(10,21,17,.5); }
+
+/* integrations cards */
+.int-card { box-shadow: 0 1px 2px rgba(10,21,17,.04), 0 14px 30px -24px rgba(10,21,17,.4); }
+.int-card .int-badge { white-space: nowrap; }
