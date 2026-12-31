@@ -67,10 +67,26 @@ import Base from '../layouts/Base.astro';
       </div>`;
     }
     if (active === 'seo') {
-      panel.innerHTML = `<div class="card-body">${notConnected('Search Console data is not connected', 'Add the GSC service account as a Pages secret and run the refresh. Clicks, impressions, CTR and position will appear here with the report date range.')}</div>`;
+      const g = data.gsc || {};
+      if (g.property) {
+        panel.innerHTML = `<div class="card-body">
+          ${table(['Field', 'Value'], [
+            ['Search Console property', esc(g.property.u)],
+            ['Permission', esc(g.property.p)],
+            ['Snapshot', esc(when(g.generatedAt))],
+            ['Clicks / impressions / CTR / position', dash + ' not fetched yet — the property is connected, the query-level data refresh is not built'],
+          ])}
+        </div>`;
+      } else if (g.generatedAt) {
+        panel.innerHTML = `<div class="card-body">${notConnected('No Search Console property matches this hostname', 'The GSC snapshot is present (' + when(g.generatedAt) + ') but no property matches ' + (s.subdomain || 'this hostname') + '. Nothing is inferred from a similar name.')}</div>`;
+      } else {
+        panel.innerHTML = `<div class="card-body">${notConnected('Search Console data is not connected', 'Add the GSC service account as a Pages secret and run the refresh. Clicks, impressions, CTR and position will appear here with the report date range.')}</div>`;
+      }
     }
     if (active === 'analytics' || active === 'audience') {
-      panel.innerHTML = `<div class="card-body">${notConnected('Analytics is not connected', 'GA4 is not connected to this runtime. Users, sessions, events, conversions and revenue will appear here when the GA4 credential is configured.')}</div>`;
+      const sb = data.supabase || {};
+      const extra = (sb.projects && sb.projects.length) ? `<p class="text-xs opacity-60 mt-3 mb-0">Supabase snapshot ${esc(when(sb.generatedAt))}: ${sb.projects.map((p: any) => esc(p.n) + ' (' + esc(p.s) + ')').join(' · ')}</p>` : '';
+      panel.innerHTML = `<div class="card-body">${notConnected('Analytics is not connected', 'GA4 is not connected to this runtime. Users, sessions, events, conversions and revenue will appear here when the GA4 credential is configured.')}${extra}</div>`;
     }
     if (active === 'deployments') {
       if (!proj) { panel.innerHTML = `<div class="card-body">${notConnected('No Cloudflare project matched', 'No Pages project hostname matches ' + (s.subdomain || 'this site') + ' in the snapshot. Nothing is inferred from a similar name.')}</div>`; }
@@ -94,7 +110,15 @@ import Base from '../layouts/Base.astro';
       </div>`;
     }
     if (active === 'growth' || active === 'marketing' || active === 'notion') {
-      panel.innerHTML = `<div class="card-body">${notConnected('Notion is not connected to this runtime', 'Notion pages, databases, growth plans and the vault are not synced yet. Add the Notion token as a Pages secret to show them here.')}</div>`;
+      const nt = data.notion || {};
+      if (nt.pages && nt.pages.length) {
+        panel.innerHTML = `<div class="card-body">
+          <p class="text-xs opacity-60 m-0 mb-3">Notion snapshot ${esc(when(nt.generatedAt))} · workspace pages, not yet filtered to this site</p>
+          ${table(['Page', 'Edited', 'Open'], nt.pages.map((pg: any) => [esc(pg.t), esc(when(pg.d)), pg.u ? `<a class="underline" href="${esc(pg.u)}" target="_blank" rel="noopener noreferrer">open ↗</a>` : dash]))}
+        </div>`;
+      } else {
+        panel.innerHTML = `<div class="card-body">${notConnected('Notion is not connected to this runtime', 'Notion pages, databases, growth plans and the vault are not synced yet. Add the Notion token as a Pages secret to show them here.')}</div>`;
+      }
     }
     if (active === 'tasks') {
       panel.innerHTML = `<div class="card-body">${notConnected('No tasks or approvals recorded', 'The cms_todos and cms_calendar tables are empty. Tasks and approvals will appear here once they are stored.')}</div>`;

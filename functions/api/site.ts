@@ -53,11 +53,46 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
     }
   } catch { /* snapshot unavailable */ }
 
+  let gsc: { generatedAt: string | null; property: unknown | null } = { generatedAt: null, property: null };
+  let notion: { generatedAt: string | null; pages: unknown[] } = { generatedAt: null, pages: [] };
+  let supabase: { generatedAt: string | null; projects: unknown[] } = { generatedAt: null, projects: [] };
+
+  try {
+    const raw = env.NEXUS_CACHE ? await env.NEXUS_CACHE.get('gsc:snapshot') : null;
+    if (raw) {
+      const snap = JSON.parse(raw);
+      gsc.generatedAt = snap.generatedAt ?? null;
+      const target = siteHost;
+      gsc.property = (snap.sites ?? []).find((x: Record<string, unknown>) => host(String(x.u ?? '')) === target) ?? null;
+    }
+  } catch { /* snapshot unavailable */ }
+
+  try {
+    const raw = env.NEXUS_CACHE ? await env.NEXUS_CACHE.get('notion:snapshot') : null;
+    if (raw) {
+      const snap = JSON.parse(raw);
+      notion.generatedAt = snap.generatedAt ?? null;
+      notion.pages = (snap.pages ?? []).slice(0, 10);
+    }
+  } catch { /* snapshot unavailable */ }
+
+  try {
+    const raw = env.NEXUS_CACHE ? await env.NEXUS_CACHE.get('supabase:snapshot') : null;
+    if (raw) {
+      const snap = JSON.parse(raw);
+      supabase.generatedAt = snap.generatedAt ?? null;
+      supabase.projects = snap.projects ?? [];
+    }
+  } catch { /* snapshot unavailable */ }
+
   return json({
     connected: true,
     generatedAt: new Date().toISOString(),
     site,
     cloudflare: cf,
     github: gh,
+    gsc,
+    notion,
+    supabase,
   });
 };
