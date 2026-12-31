@@ -4,7 +4,7 @@ import Panel from '../components/Panel.astro';
 ---
 <Base title="Settings — Nexus CMS" active="settings" crumb={['Mission Control', 'Settings']}>
   <div class="mb-6">
-    <h1 class="text-2xl font-bold tracking-tight m-0 mb-1">⚙️ Comfort & display settings</h1>
+    <h1 class="text-2xl font-bold tracking-tight m-0 mb-1">Comfort & display settings</h1>
     <p class="opacity-70 text-sm m-0">Make the dashboard easier on your eyes. Preferences are saved in this browser.</p>
   </div>
 
@@ -120,8 +120,8 @@ import Panel from '../components/Panel.astro';
     function read() {
       try {
         const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : {font:'system', size:'15', spacing:'1.65', accent:'#2563eb'};
-      } catch { return {font:'system', size:'15', spacing:'1.65', accent:'#2563eb'}; }
+        return raw ? JSON.parse(raw) : {font:'system', size:'15', spacing:'1.65', accent:'#d9b45c'};
+      } catch { return {font:'system', size:'15', spacing:'1.65', accent:'#d9b45c'}; }
     }
     function syncControls(values: {font:string;size:string;spacing:string;accent:string}) {
       controls.font.value = values.font;
@@ -142,7 +142,7 @@ import Panel from '../components/Panel.astro';
       if (status) status.textContent = '✅ Preferences saved on this device.';
     });
     document.getElementById('resetPreferences')?.addEventListener('click', () => {
-      const defaults = {font:'system',size:'15',spacing:'1.65',accent:'#2563eb'};
+      const defaults = {font:'system',size:'15',spacing:'1.65',accent:'#d9b45c'};
       syncControls(defaults); apply(defaults); localStorage.removeItem(key);
       window.dispatchEvent(new CustomEvent('nexus:preferences-updated', { detail: JSON.stringify(defaults) }));
       if (status) status.textContent = 'Preferences reset.';

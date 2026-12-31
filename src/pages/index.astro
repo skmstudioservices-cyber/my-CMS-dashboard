@@ -4,19 +4,19 @@ import Base from '../layouts/Base.astro';
 <Base title="Nexus CMS — Control Center" active="overview" crumb={['Mission Control', 'Dashboard']}>
   <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
     <div>
-      <h1 class="text-2xl font-bold tracking-tight m-0 mb-1">📊 Dashboard</h1>
+      <h1 class="m-0 mb-1">Dashboard</h1>
       <p class="text-sm opacity-60 m-0">One place to check your sites, databases and Cloudflare resources.</p>
     </div>
     <button id="reloadSnapshot" class="btn btn-outline btn-sm" type="button">↻ Reload saved snapshot</button>
   </div>
 
   <div class="flex gap-2 overflow-x-auto pb-2 mb-4" role="tablist" aria-label="Dashboard sections">
-    <button class="btn btn-sm dashboard-tab" role="tab" aria-selected="true" data-tab="dashboard">📊 Dashboard</button>
-    <button class="btn btn-sm btn-outline dashboard-tab" role="tab" aria-selected="false" data-tab="sites">🌐 Sites</button>
-    <button class="btn btn-sm btn-outline dashboard-tab" role="tab" aria-selected="false" data-tab="infrastructure">☁️ Infrastructure</button>
-    <button class="btn btn-sm btn-outline dashboard-tab" role="tab" aria-selected="false" data-tab="github">🐙 GitHub</button>
-    <button class="btn btn-sm btn-outline dashboard-tab" role="tab" aria-selected="false" data-tab="integrations">🔌 Integrations</button>
-    <button class="btn btn-sm btn-outline dashboard-tab" role="tab" aria-selected="false" data-tab="analytics">📈 Analytics</button>
+    <button class="btn btn-sm dashboard-tab" role="tab" aria-selected="true" data-tab="dashboard">Dashboard</button>
+    <button class="btn btn-sm btn-outline dashboard-tab" role="tab" aria-selected="false" data-tab="sites">Sites</button>
+    <button class="btn btn-sm btn-outline dashboard-tab" role="tab" aria-selected="false" data-tab="infrastructure">Infrastructure</button>
+    <button class="btn btn-sm btn-outline dashboard-tab" role="tab" aria-selected="false" data-tab="github">GitHub</button>
+    <button class="btn btn-sm btn-outline dashboard-tab" role="tab" aria-selected="false" data-tab="integrations">Integrations</button>
+    <button class="btn btn-sm btn-outline dashboard-tab" role="tab" aria-selected="false" data-tab="analytics">Analytics</button>
   </div>
 
   <div id="snapshotStatus" class="alert mb-6" role="status" aria-live="polite"><span class="text-sm">Loading saved Cloudflare data…</span></div>
@@ -26,8 +26,8 @@ import Base from '../layouts/Base.astro';
       ['Pages projects', 'stat-pages', '—'], ['Workers', 'stat-workers', '—'],
       ['D1 databases', 'stat-d1', '—'], ['KV namespaces', 'stat-kv', '—'],
     ].map(([label, id, value]) => (
-      <article class="card"><div class="card-body p-4">
-        <div class="text-xs opacity-60">{label}</div><div id={id} class="text-3xl font-bold mt-1">{value}</div>
+      <article class="card stat"><div class="card-body p-4">
+        <div class="text-xs opacity-60">{label}</div><div id={id} class="stat__num mt-1">{value}</div>
         <div class="text-xs opacity-50 mt-1">From the last saved account snapshot</div>
       </div></article>
     ))}
@@ -125,7 +125,7 @@ import Base from '../layouts/Base.astro';
       const response = await fetch('/api/cf', { headers: { accept: 'application/json' }, cache: 'no-store' });
       const data = await response.json() as Snapshot;
       if (!response.ok || !data.connected) {
-        if (status) status.innerHTML = '<span class="text-sm">⚠️ Cloudflare data is not connected: ' + esc(data.reason || 'No saved snapshot available.') + '</span>';
+        if (status) { status.className = 'alert alert-info mb-6'; status.innerHTML = '<span class="text-sm">Cloudflare data is not connected: ' + esc(data.reason || 'No saved snapshot available.') + '</span>'; }
         ['pagesTable','workersTable','d1Table','kvTable','sourceDetails'].forEach(id => setState(id, 'Data unavailable', data.reason || 'Run the dashboard deployment workflow to save a snapshot.'));
         ['stat-pages','stat-workers','stat-d1','stat-kv'].forEach(id => setText(id, '—'));
         return;
@@ -141,7 +141,7 @@ import Base from '../layouts/Base.astro';
       const when = validStamp ? stamp.toLocaleString() : 'time not recorded';
       if (status) {
         status.className = 'alert mb-6 ' + (stale ? 'alert-info' : '');
-        status.innerHTML = '<span class="text-sm">' + (stale ? '⚠️ Snapshot may be old. ' : '✅ ') + 'Cloudflare connected · ' +
+        status.innerHTML = '<span class="text-sm">' + (stale ? 'Snapshot may be old. ' : '') + 'Cloudflare connected · ' +
           pages.length + ' Pages · ' + workers.length + ' Workers · last saved ' + esc(when) +
           ' · account ' + esc(data.accountId || 'not recorded') + '</span>';
       }
@@ -168,7 +168,7 @@ import Base from '../layouts/Base.astro';
         }
       } else setState('sourceDetails', 'Deployment details not saved yet', 'The Cloudflare resource snapshot works. Add source-commit tracking in the bridge workflow to show the exact deployed commit here.');
     } catch (error) {
-      if (status) status.innerHTML = '<span class="text-sm">❌ Could not load the saved snapshot. ' + esc(error instanceof Error ? error.message : error) + '</span>';
+      if (status) { status.className = 'alert alert-error mb-6'; status.innerHTML = '<span class="text-sm">Could not load the saved snapshot. ' + esc(error instanceof Error ? error.message : error) + ' <a class="underline" href="/">Try again</a></span>'; }
       ['pagesTable','workersTable','d1Table','kvTable'].forEach(id => setState(id, 'Could not load data', 'Check the /api/cf connection and try again.'));
     }
   }

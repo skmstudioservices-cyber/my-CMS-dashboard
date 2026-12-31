@@ -19,7 +19,7 @@ const providers = [
 ---
 <Base title="Integrations — Nexus CMS" active="integrations" crumb={['Mission Control', 'Integrations']}>
   <div class="mb-6">
-    <h1 class="text-2xl font-bold tracking-tight m-0 mb-1">🔌 Integrations & connections</h1>
+    <h1 class="text-2xl font-bold tracking-tight m-0 mb-1">Integrations & connections</h1>
     <p class="text-sm opacity-70 m-0">Start setup for each provider, and plan multiple accounts or workspaces per service. A provider is only marked connected after the CMS completes a real server-side authentication test.</p>
   </div>
   <div class="alert mb-6">
@@ -72,7 +72,15 @@ const providers = [
       const card = button.closest('article');
       const text = (card?.innerText || '').trim() + '\n\nStore credentials as server-side Cloudflare Pages secrets or an encrypted server-side token store. Never expose tokens in client code or commit them. Configure the OAuth callback/API endpoint and verify with a real API request before marking connected. For multiple accounts, store a separate provider + account/workspace record for each authorization.';
       try { await navigator.clipboard.writeText(text); button.textContent = 'Copied ✓'; }
-      catch { window.prompt('Copy setup checklist:', text); }
+      catch {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        ta.remove();
+        button.textContent = ok ? 'Copied ✓' : 'Copy failed — select the text by hand';
+      }
     }));
   </script>
 </Base>

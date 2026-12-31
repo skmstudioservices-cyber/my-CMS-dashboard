@@ -1,14 +1,19 @@
 ---
 const { crumb = ['Mission Control', 'Dashboard'] } = Astro.props;
 ---
-<header class="sticky top-0 z-20 h-[72px] bg-base-100 border-b border-base-300 flex items-center gap-3 px-4 sm:px-8">
-  <button id="navToggle" type="button" class="btn btn-sm btn-ghost lg:hidden" aria-label="Open navigation">☰</button>
-  <div class="text-xs opacity-60 hidden sm:block">SKM Studio Network / <b class="opacity-100 text-base-content">{crumb[crumb.length - 1]}</b></div>
-  <label class="ml-auto hidden md:flex items-center gap-2 bg-base-200 rounded-lg px-3 py-2 w-64">
-    <span class="opacity-50">⌕</span>
-    <input class="bg-transparent outline-none text-sm w-full" placeholder="Search pages…" aria-label="Global search" />
+<header class="topbar sticky top-0 z-20">
+  <button id="navToggle" type="button" class="btn btn-sm btn-ghost lg:hidden" aria-label="Open navigation">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+
+  <p class="topbar__crumb">SKM Studio Network <span aria-hidden="true">/</span> <b>{crumb[crumb.length - 1]}</b></p>
+
+  <label class="topbar__search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+    <input type="search" placeholder="Search pages…" aria-label="Global search" />
   </label>
-  <span class="badge badge-ghost badge-sm hidden sm:inline-flex">◉ read-only view</span>
-  <button id="openFeedback" type="button" class="btn btn-primary btn-sm">＋ Give feedback</button>
-  <div class="w-9 h-9 rounded-full bg-primary text-primary-content grid place-items-center text-xs font-bold" title="Account">SK</div>
+
+  <span class="topbar__badge">Read-only view</span>
+  <button id="openFeedback" type="button" class="btn btn-primary btn-sm">Give feedback</button>
+  <div class="topbar__avatar" title="Account">SK</div>
 </header>
