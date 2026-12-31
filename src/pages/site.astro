@@ -69,12 +69,17 @@ import Base from '../layouts/Base.astro';
     if (active === 'seo') {
       const g = data.gsc || {};
       if (g.property) {
+        const rg = data.gsc.range ? data.gsc.range.start + ' to ' + data.gsc.range.end : 'not recorded';
+        const pct = g.property.impressions ? ((g.property.clicks / g.property.impressions) * 100).toFixed(2) + '%' : '—';
         panel.innerHTML = `<div class="card-body">
-          ${table(['Field', 'Value'], [
-            ['Search Console property', esc(g.property.u)],
-            ['Permission', esc(g.property.p)],
-            ['Snapshot', esc(when(g.generatedAt))],
-            ['Clicks / impressions / CTR / position', dash + ' not fetched yet — the property is connected, the query-level data refresh is not built'],
+          ${table(['Metric', 'Value'], [
+            ['Clicks', esc(g.property.clicks)],
+            ['Impressions', esc(g.property.impressions)],
+            ['CTR (clicks / impressions)', esc(pct)],
+            ['Average position', esc(g.property.position)],
+            ['Date range', esc(rg)],
+            ['Property', esc(g.property.u) + ' · ' + esc(g.property.p)],
+            ['Snapshot taken', esc(when(g.generatedAt))],
           ])}
         </div>`;
       } else if (g.generatedAt) {

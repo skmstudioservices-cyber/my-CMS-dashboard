@@ -53,7 +53,7 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
     }
   } catch { /* snapshot unavailable */ }
 
-  let gsc: { generatedAt: string | null; property: unknown | null } = { generatedAt: null, property: null };
+  let gsc: { generatedAt: string | null; property: unknown | null; range: unknown | null } = { generatedAt: null, property: null, range: null };
   let notion: { generatedAt: string | null; pages: unknown[] } = { generatedAt: null, pages: [] };
   let supabase: { generatedAt: string | null; projects: unknown[] } = { generatedAt: null, projects: [] };
 
@@ -62,6 +62,7 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
     if (raw) {
       const snap = JSON.parse(raw);
       gsc.generatedAt = snap.generatedAt ?? null;
+      gsc.range = snap.range ?? null;
       const target = siteHost;
       gsc.property = (snap.sites ?? []).find((x: Record<string, unknown>) => host(String(x.u ?? '')) === target) ?? null;
     }
